@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Light theme */
+[data-theme="light"] {
+  --bg: #F5F5F7;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-border: rgba(0, 0, 0, 0.08);
+  --cell-alive: #1D1D1F;
+  --cell-dead: #F5F5F7;
+  --grid-line: rgba(0, 0, 0, 0.06);
+  --accent: #0071E3;
+  --text: #1D1D1F;
+  --text-secondary: rgba(0, 0, 0, 0.5);
+}
+
+/* Dark theme (default) */
+[data-theme="dark"] {
+  --bg: #000000;
+  --surface: rgba(44, 44, 46, 0.72);
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --cell-alive: #F5F5F7;
+  --cell-dead: #000000;
+  --grid-line: rgba(255, 255, 255, 0.06);
+  --accent: #0A84FF;
+  --text: #F5F5F7;
+  --text-secondary: rgba(255, 255, 255, 0.5);
+}
+
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide scrollbar for pattern picker */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
