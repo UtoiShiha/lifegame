@@ -9,8 +9,8 @@ export function useGameLoop(state: GameState, dispatch: React.Dispatch<GameActio
   const lastStepRef = useRef(0);
 
   const doStep = useCallback(() => {
-    const { grid, size } = stateRef.current;
-    const result = step(grid, size);
+    const { grid, size, wrapEdges, rule, showAging } = stateRef.current;
+    const result = step(grid, size, wrapEdges, rule, showAging);
     dispatch({ type: 'STEP', nextGrid: result.grid, changedCells: result.changedCells });
     return result.changedCells;
   }, [dispatch]);

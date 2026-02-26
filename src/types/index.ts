@@ -11,6 +11,13 @@ export interface Viewport {
   scale: number;
 }
 
+export type PatternCategory = 'still' | 'oscillator' | 'spaceship' | 'methuselah' | 'gun' | 'custom';
+
+export interface GameRule {
+  birth: number[];
+  survival: number[];
+}
+
 export interface GameState {
   grid: Grid;
   size: GridSize;
@@ -19,6 +26,10 @@ export interface GameState {
   speed: number;
   viewport: Viewport;
   paintMode: boolean;
+  wrapEdges: boolean;
+  rule: GameRule;
+  showAging: boolean;
+  populationHistory: number[];
 }
 
 export type GameAction =
@@ -32,7 +43,14 @@ export type GameAction =
   | { type: 'RANDOMIZE' }
   | { type: 'SET_VIEWPORT'; viewport: Viewport }
   | { type: 'TOGGLE_PAINT_MODE' }
-  | { type: 'STAMP_PATTERN'; pattern: PatternData; row: number; col: number };
+  | { type: 'STAMP_PATTERN'; pattern: PatternData; row: number; col: number }
+  | { type: 'TOGGLE_WRAP_EDGES' }
+  | { type: 'SET_RULE'; rule: GameRule }
+  | { type: 'SET_GRID_SIZE'; size: GridSize }
+  | { type: 'LOAD_GRID'; grid: Grid; generation: number }
+  | { type: 'TOGGLE_AGING' }
+  | { type: 'UNDO'; grid: Grid; generation: number }
+  | { type: 'REDO'; grid: Grid; generation: number };
 
 export interface PatternData {
   name: string;
@@ -40,6 +58,7 @@ export interface PatternData {
   width: number;
   height: number;
   cells: Array<[number, number]>;
+  category?: PatternCategory;
 }
 
 export interface ThemeColors {

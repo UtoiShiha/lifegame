@@ -1,8 +1,9 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import type { GameState, Viewport, PatternData, ThemeColors } from '@/types';
 import { useCanvas } from '@/hooks/useCanvas';
 import { useTouchGestures } from '@/hooks/useTouchGestures';
-import { renderFullGrid, renderChangedCells } from '@/renderer/canvasRenderer';
+import { renderFullGrid, renderChangedCells, renderPatternPreview } from '@/renderer/canvasRenderer';
+import { screenToGrid } from '@/renderer/viewport';
 
 interface GameCanvasProps {
   state: GameState;
@@ -28,6 +29,7 @@ export function GameCanvas({
   const { canvasRef, dimensions, getContext } = useCanvas();
   const prevViewportRef = useRef(state.viewport);
   const needsFullRedraw = useRef(true);
+  const [mouseGridPos, setMouseGridPos] = useState<{ row: number; col: number } | null>(null);
 
   useTouchGestures({
     canvasRef,
@@ -40,6 +42,34 @@ export function GameCanvas({
     onPaintCell,
     onStampPattern,
   });
+
+  // Track mouse position for pattern preview (desktop only)
+  useEffect(() => {
+    if (!selectedPattern) {
+      setMouseGridPos(null);
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const { row, col } = screenToGrid(x, y, state.viewport);
+      setMouseGridPos({ row, col });
+    };
+
+    const handleMouseLeave = () => setMouseGridPos(null);
+
+    canvas.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseleave', handleMouseLeave);
+    return () => {
+      canvas.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('mouseleave', handleMouseLeave);
+    };
+  }, [canvasRef, selectedPattern, state.viewport]);
 
   // Detect viewport changes that need full redraw
   useEffect(() => {
@@ -60,22 +90,28 @@ export function GameCanvas({
 
     const changed = changedCellsRef.current;
 
-    if (needsFullRedraw.current || !changed || changed.length === 0) {
-      renderFullGrid(ctx, state.grid, state.size, state.viewport, dimensions.width, dimensions.height, colors);
+    if (needsFullRedraw.current || !changed || changed.length === 0 || mouseGridPos) {
+      renderFullGrid(
+        ctx, state.grid, state.size, state.viewport,
+        dimensions.width, dimensions.height, colors, state.showAging,
+      );
       needsFullRedraw.current = false;
     } else {
       renderChangedCells(
-        ctx,
-        state.grid,
-        state.size,
-        state.viewport,
-        dimensions.width,
-        dimensions.height,
-        changed,
-        colors,
+        ctx, state.grid, state.size, state.viewport,
+        dimensions.width, dimensions.height, changed, colors, state.showAging,
       );
     }
-  }, [getContext, dimensions, state.grid, state.size, state.viewport, colors, changedCellsRef]);
+
+    // Render pattern preview on desktop
+    if (selectedPattern && mouseGridPos) {
+      renderPatternPreview(
+        ctx, selectedPattern, mouseGridPos.row, mouseGridPos.col,
+        state.viewport, state.size,
+        dimensions.width, dimensions.height, colors,
+      );
+    }
+  }, [getContext, dimensions, state.grid, state.size, state.viewport, state.showAging, colors, changedCellsRef, selectedPattern, mouseGridPos]);
 
   useEffect(() => {
     const id = requestAnimationFrame(render);

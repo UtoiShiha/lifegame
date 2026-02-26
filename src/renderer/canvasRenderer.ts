@@ -1,4 +1,4 @@
-import type { Grid, GridSize, Viewport, ThemeColors } from '@/types';
+import type { Grid, GridSize, Viewport, ThemeColors, PatternData } from '@/types';
 import { CELL_SIZE, GRID_LINE_SCALE_THRESHOLD } from '@/constants/defaults';
 import { getVisibleBounds } from './viewport';
 
@@ -10,6 +10,7 @@ export function renderFullGrid(
   canvasWidth: number,
   canvasHeight: number,
   colors: ThemeColors,
+  showAging = false,
 ): void {
   const dpr = window.devicePixelRatio || 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -21,12 +22,17 @@ export function renderFullGrid(
   const bounds = getVisibleBounds(canvasWidth, canvasHeight, viewport, size);
 
   // Draw alive cells
-  ctx.fillStyle = colors.cellAlive;
   for (let r = bounds.rowStart; r < bounds.rowEnd; r++) {
     for (let c = bounds.colStart; c < bounds.colEnd; c++) {
-      if (grid[r * size.cols + c]) {
+      const val = grid[r * size.cols + c]!;
+      if (val) {
         const x = viewport.offsetX + c * cellSize;
         const y = viewport.offsetY + r * cellSize;
+        if (showAging && val > 1) {
+          ctx.fillStyle = getAgingColor(val);
+        } else {
+          ctx.fillStyle = colors.cellAlive;
+        }
         ctx.fillRect(x, y, cellSize, cellSize);
       }
     }
@@ -47,6 +53,7 @@ export function renderChangedCells(
   canvasHeight: number,
   changedCells: Array<[number, number]>,
   colors: ThemeColors,
+  showAging = false,
 ): void {
   const dpr = window.devicePixelRatio || 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -63,10 +70,79 @@ export function renderChangedCells(
     }
     const x = viewport.offsetX + c * cellSize;
     const y = viewport.offsetY + r * cellSize;
-    const alive = grid[r * size.cols + c];
-    ctx.fillStyle = alive ? colors.cellAlive : colors.cellDead;
+    const val = grid[r * size.cols + c]!;
+    if (val) {
+      if (showAging && val > 1) {
+        ctx.fillStyle = getAgingColor(val);
+      } else {
+        ctx.fillStyle = colors.cellAlive;
+      }
+    } else {
+      ctx.fillStyle = colors.cellDead;
+    }
     ctx.fillRect(x + lineOffset, y + lineOffset, cellSize - sizeOffset, cellSize - sizeOffset);
   }
+}
+
+export function renderPatternPreview(
+  ctx: CanvasRenderingContext2D,
+  pattern: PatternData,
+  mouseRow: number,
+  mouseCol: number,
+  viewport: Viewport,
+  size: GridSize,
+  canvasWidth: number,
+  canvasHeight: number,
+  colors: ThemeColors,
+): void {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const cellSize = CELL_SIZE * viewport.scale;
+  const startRow = mouseRow - Math.floor(pattern.height / 2);
+  const startCol = mouseCol - Math.floor(pattern.width / 2);
+
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = colors.cellAlive;
+
+  for (const [pr, pc] of pattern.cells) {
+    const r = startRow + pr;
+    const c = startCol + pc;
+    if (r >= 0 && r < size.rows && c >= 0 && c < size.cols) {
+      const x = viewport.offsetX + c * cellSize;
+      const y = viewport.offsetY + r * cellSize;
+      if (x >= -cellSize && x < canvasWidth + cellSize && y >= -cellSize && y < canvasHeight + cellSize) {
+        ctx.fillRect(x, y, cellSize, cellSize);
+      }
+    }
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+function getAgingColor(age: number): string {
+  // Gradient: blue (young) → green → yellow → red (old)
+  const t = Math.min((age - 1) / 120, 1); // Normalize to 0..1 over ~120 generations
+
+  let r: number, g: number, b: number;
+  if (t < 0.33) {
+    const u = t / 0.33;
+    r = 0;
+    g = Math.round(128 * u);
+    b = Math.round(255 * (1 - u));
+  } else if (t < 0.66) {
+    const u = (t - 0.33) / 0.33;
+    r = Math.round(255 * u);
+    g = Math.round(128 + 127 * u);
+    b = 0;
+  } else {
+    const u = (t - 0.66) / 0.34;
+    r = 255;
+    g = Math.round(255 * (1 - u));
+    b = 0;
+  }
+
+  return `rgb(${r},${g},${b})`;
 }
 
 function drawGridLines(
